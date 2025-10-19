@@ -52,8 +52,8 @@ FROM producto;
 -- 8 List the name of all the manufacturers  in one column, and in another column capitalize the first two characters of the
 
 SELECT
-	nombre,
-    LEFT(nombre, 2) AS 'dos primeras letras'
+  nombre,
+  UPPER(LEFT(nombre, 2)) AS dos_primeras_mayus
 FROM fabricante;
 
 -- 9 Lists the names and prices of all the products in the product table, rounding the price value.

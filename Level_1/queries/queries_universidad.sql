@@ -46,9 +46,9 @@ WHERE
     
 SELECT nombre
 FROM persona
-WHERE
-	telefono IS NULL AND
-    RIGHT(nif, 1) = 'K'; 
+WHERE tipo = 'profesor'
+  AND telefono IS NULL
+  AND RIGHT(nif, 1) = 'K';
     
 -- 5 Returns the list of subjects taught in the first semester, in the third year of the degree that has the identifier 7.
     
@@ -62,20 +62,14 @@ WHERE
 -- 6 Returns a list of professors along with the name of the department they are linked to. The list should return four columns, first name, second name, first name, and department name. The result will be sorted alphabetically from lowest to highest by last name and first name.
 
 SELECT
-    persona.apellido2,
-    persona.apellido1,
-    persona.nombre,
-    departamento.nombre
-FROM
-    persona 
-JOIN
-	profesor
-    ON persona.id = profesor.id_profesor
-JOIN
-	departamento
-    ON profesor.id_departamento = departamento.id
-WHERE
-	persona.tipo = 'profesor';
+  pe.apellido1,
+  pe.apellido2,
+  pe.nombre,
+  d.nombre AS departamento
+FROM profesor pr
+JOIN persona pe ON pe.id = pr.id_profesor
+JOIN departamento d ON d.id = pr.id_departamento
+ORDER BY pe.apellido1, pe.apellido2, pe.nombre;
 	
 
 -- 7 Returns a list with the name of the subjects, start year and end year of the school year of the student with NIF 26902806M.
@@ -101,33 +95,20 @@ WHERE
     
 -- 8 Returns a list with the names of all the departments that have professors who teach a subject in the Degree in Computer Engineering (2015 Syllabus).
 
-SELECT
-	departamento.nombre
-FROM
-	departamento
-JOIN
-	profesor
-    ON departamento.id = profesor.id_departamento  
-JOIN 
-	asignatura
-    ON asignatura.id_profesor = profesor.id_profesor  
-WHERE
-	asignatura.id = 4;
+SELECT DISTINCT d.nombre
+FROM departamento d
+JOIN profesor pr ON d.id = pr.id_departamento
+JOIN asignatura a ON a.id_profesor = pr.id_profesor
+JOIN grado g ON g.id = a.id_grado
+WHERE g.nombre = 'Grado en Ingeniería Informática (Plan 2015)';
 
 -- 9 Returns a list of all students who have enrolled in a subject during the 2018/2019 school year.
 
-SELECT DISTINCT
-	persona.nombre
-FROM
-	persona
-JOIN 
-	alumno_se_matricula_asignatura AS asma
-    ON persona.id = asma.id_alumno
-JOIN
-	curso_escolar
-    ON curso_escolar.id = asma.id_curso_escolar
-WHERE
-	curso_escolar.id = 5;
+SELECT DISTINCT p.nombre, p.apellido1, p.apellido2
+FROM persona p
+JOIN alumno_se_matricula_asignatura m ON m.id_alumno = p.id
+JOIN curso_escolar c ON c.id = m.id_curso_escolar
+WHERE c.año_inicio = 2018 AND c.año_fin = 2019;
 	
 -- Solve the following 6 queries using LEFT JOIN and RIGHT JOIN clauses.
     
@@ -158,52 +139,27 @@ ORDER BY
 
 -- 2 Returns a list of teachers who are not associated with a department.
 
-SELECT
-	departamento.nombre,
-	p.nombre
-FROM
-	persona AS p
-LEFT JOIN
-	profesor
-    ON profesor.id_profesor = p.id
-LEFT JOIN
-	departamento
-    ON departamento.id = profesor.id_departamento
-WHERE
-	p.tipo = 'profesor' AND
-    departamento.nombre IS NULL;
+SELECT pe.apellido1, pe.apellido2, pe.nombre
+FROM profesor pr
+LEFT JOIN departamento d ON d.id = pr.id_departamento
+JOIN persona pe ON pe.id = pr.id_profesor
+WHERE d.id IS NULL;
 
 -- 3 Returns a list of departments that do not have associated professors.
 
-SELECT 
-	departamento.nombre,
-	persona.nombre
-FROM
-	persona
-LEFT JOIN
-	profesor
-    ON persona.id = profesor.id_profesor
-RIGHT JOIN
-	departamento
-    ON departamento.id = profesor.id_departamento
-WHERE
-	profesor.id_departamento is NULL;
+SELECT d.nombre
+FROM departamento d
+LEFT JOIN profesor p ON p.id_departamento = d.id
+WHERE p.id_profesor IS NULL
+ORDER BY d.nombre;
 	
 -- 4 Returns a list of teachers who do not teach any subjects.
 
-SELECT
-	asignatura.nombre AS 'asignatura',
-    persona.nombre AS 'profesor'
-FROM
-	asignatura
-JOIN
-	profesor
-    ON asignatura.id = profesor.id_profesor
-RIGHT JOIN
-	persona
-	ON profesor.id_profesor = persona.id
-WHERE
-	asignatura.nombre IS NULL;
+SELECT pe.apellido1, pe.apellido2, pe.nombre
+FROM profesor p
+LEFT JOIN asignatura a ON a.id_profesor = p.id_profesor
+INNER JOIN persona pe ON pe.id = p.id_profesor
+WHERE a.id IS NULL;
 
 -- 5 Returns a list of subjects that do not have an assigned teacher.
 SELECT
@@ -219,19 +175,11 @@ WHERE
 -- 6 Returns a list of all departments that have not taught subjects in any school year.
 	
 
-SELECT
-	departamento.nombre
-FROM
-	departamento
-LEFT JOIN
-	profesor
-	ON departamento.id = profesor.id_profesor
-LEFT JOIN
-	asignatura
-	ON profesor.id_profesor = asignatura.id_profesor
-WHERE
-	asignatura.id_profesor IS NULL;
-	
+SELECT DISTINCT d.nombre
+FROM departamento d
+LEFT JOIN profesor p ON p.id_departamento = d.id
+LEFT JOIN asignatura a ON a.id_profesor = p.id_profesor
+WHERE a.id IS NULL;
 	
 -- Summary querys
 	
@@ -386,17 +334,9 @@ WHERE
 -- 11 Returns a list of professors who have an associated department and who do not teach any subjects.
     
 
-SELECT
-	persona.nombre
-FROM
-	persona
-LEFT JOIN
-	profesor
-    ON persona.id = profesor.id_profesor
-LEFT JOIN
-	asignatura
-    ON profesor.id_profesor = asignatura.id_profesor
-WHERE
-	profesor.id_departamento IS NOT NULL AND
-    asignatura.id_profesor IS NULL;
-	
+SELECT pe.nombre, pe.apellido1, pe.apellido2, d.nombre AS departamento
+FROM profesor p
+JOIN departamento d ON d.id = p.id_departamento
+LEFT JOIN asignatura a ON a.id_profesor = p.id_profesor
+JOIN persona pe ON pe.id = p.id_profesor
+WHERE a.id IS NULL;
